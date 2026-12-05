@@ -1,0 +1,25 @@
+name: Render Manim Video
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Manim and Audio
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2-dev ffmpeg texlive-latex-base texlive-fonts-recommended libpango1.0-dev unzip
+          pip install manim "manim-voiceover[gtts]" edge-tts pydub
+
+      - name: Unzip and Render
+        run: |
+          unzip -o "*.zip"
+          find . -name "*.py" -exec manim -a -qm {} +
+
+      - name: Upload Video
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ready-Video
+          path: media/videos/**/*.mp4
