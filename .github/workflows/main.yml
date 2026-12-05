@@ -1,4 +1,4 @@
-name: Render Manim Video
+name: Render Silero Video
 on: [push]
 
 jobs:
@@ -16,38 +16,43 @@ jobs:
         run: |
           unzip -o "*.zip"
           cd dripdrop_video
-          pip install manim edge-tts pydub
+          pip install manim pydub torch torchaudio omegaconf soundfile
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
-      - name: Generate Voiceover Track
+      - name: Generate Offline Voiceover
         run: |
           cd dripdrop_video
           mkdir -p audio
           cat << 'EOF' > make_voice.py
-          import asyncio, edge_tts
+          import torch
           from pydub import AudioSegment
 
+          model, _ = torch.hub.load(
+              repo_or_dir='snakers4/silero-models',
+              model='silero_tts',
+              language='ru',
+              speaker='v4_ru',
+              trust_repo=True
+          )
+
           lines = [
-              (300, "Он всю зиму мечтал об одном пуховике… пока не увидел его цену."),
-              (5400, "Он закрыл страницу, вздохнул и решил, что дизайнерская одежда ему не по карману."),
-              (13400, "А ты вообще знаешь, что такие вещи можно искать на вторичном рынке?"),
-              (17300, "И тут он впервые узнал о мире дизайнерского секонд-хенда."),
-              (20900, "Дрипдроп ищет интересные дизайнерские вещи на вторичном рынке, проверяет предложения и помогает привезти их в Казахстан."),
-              (30000, "Оказывается, чтобы найти интересную вещь, необязательно начинать с бутика."),
-              (38000, "Хочешь найти свою? Каталог Дрипдроп — в телеграм. Новые находки уже там.")
+              (300, "eugene", "Он всю зиму мечтал об одном пуховике... пока не увидел его цену."),
+              (5400, "eugene", "Он закрыл страницу, вздохнул и решил, что дизайнерская одежда ему не по карману."),
+              (13400, "aidar", "А ты вообще знаешь, что такие вещи можно искать на вторичном рынке?"),
+              (17300, "eugene", "И тут он впервые узнал о мире дизайнерского секонд-хенда."),
+              (20900, "eugene", "Дрипдроп ищет интересные дизайнерские вещи на вторичном рынке, проверяет предложения и помогает привезти их в Казахстан."),
+              (30000, "eugene", "Оказывается, чтобы найти интересную вещь, необязательно начинать с бутика."),
+              (38000, "eugene", "Хочешь найти свою? Каталог Дрипдроп — в телеграм. Новые находки уже там.")
           ]
 
-          async def main():
-              track = AudioSegment.silent(duration=46000)
-              for i, (start_ms, text) in enumerate(lines):
-                  fname = f"audio/part_{i}.mp3"
-                  comm = edge_tts.Communicate(text, "ru-RU-DmitryNeural", rate="+5%")
-                  await comm.save(fname)
-                  seg = AudioSegment.from_mp3(fname)
-                  track = track.overlay(seg, position=start_ms)
-              track.export("audio/final_mix.wav", format="wav")
+          track = AudioSegment.silent(duration=46000)
+          for i, (start_ms, speaker, text) in enumerate(lines):
+              fname = f"audio/part_{i}.wav"
+              model.save_wav(text=text, speaker=speaker, sample_rate=48000, audio_path=fname)
+              seg = AudioSegment.from_wav(fname)
+              track = track.overlay(seg, position=start_ms)
 
-          asyncio.run(main())
+          track.export("audio/final_mix.wav", format="wav")
           EOF
           python make_voice.py
 
@@ -60,7 +65,7 @@ jobs:
       - name: Upload Video
         uses: actions/upload-artifact@v4
         with:
-          name: Ready-Video-With-Voice
+          name: Ready-Video-Silero
           path: |
             dripdrop_video/output/*.mp4
             dripdrop_video/**/*.mp4
