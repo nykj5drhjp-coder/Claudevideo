@@ -7,19 +7,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Manim and Audio
+      - name: Install System Tools
         run: |
           sudo apt-get update
           sudo apt-get install -y libcairo2-dev ffmpeg texlive-latex-base texlive-fonts-recommended libpango1.0-dev unzip
-          pip install manim "manim-voiceover[gtts]" edge-tts pydub
 
-      - name: Unzip and Render
+      - name: Unzip and Install Requirements
         run: |
           unzip -o "*.zip"
-          find . -name "*.py" -exec manim -a -qm {} +
+          cd dripdrop_video
+          pip install manim "manim-voiceover[gtts]" edge-tts pydub
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Render and Mux Video
+        run: |
+          cd dripdrop_video
+          python render.py
+          python mux.py
 
       - name: Upload Video
         uses: actions/upload-artifact@v4
         with:
           name: Ready-Video
-          path: media/videos/**/*.mp4
+          path: |
+            dripdrop_video/**/*.mp4
+            **/*.mp4
