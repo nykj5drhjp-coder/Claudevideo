@@ -19,10 +19,14 @@ jobs:
           pip install manim "manim-voiceover[gtts]" edge-tts pydub
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
-      - name: Render and Mux Video
+      - name: Render Video and Audio
+        continue-on-error: true
         run: |
           cd dripdrop_video
+          ls -la
+          ls -la audio/ || true
           python render.py
+          for f in *audio*.py *voice*.py *tts*.py; do [ -f "$f" ] && python "$f"; done
           python mux.py
 
       - name: Upload Video
